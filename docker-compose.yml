@@ -1,0 +1,88 @@
+services:
+  shard0-n1:
+    build: .
+    container_name: shard0-n1
+    command: uvicorn shard_node.app:app --host 0.0.0.0 --port 8000 --workers 1
+    environment:
+      - NODE_ID=shard0-n1
+      - SHARD_ID=0
+      - DB_PATH=/data/node.db
+      - SEED_PATH=/app/seed/events.json
+      - HOLD_TTL_SECONDS=${HOLD_TTL_SECONDS:-120}
+      - DEMO_FAULTS=${DEMO_FAULTS:-0}
+      - REPLICATE_TIMEOUT_SECONDS=1.0
+    ports:
+      - "8101:8000"
+    volumes:
+      - ./data/shard0-n1:/data
+
+  shard0-n2:
+    build: .
+    container_name: shard0-n2
+    command: uvicorn shard_node.app:app --host 0.0.0.0 --port 8000 --workers 1
+    environment:
+      - NODE_ID=shard0-n2
+      - SHARD_ID=0
+      - DB_PATH=/data/node.db
+      - SEED_PATH=/app/seed/events.json
+      - HOLD_TTL_SECONDS=${HOLD_TTL_SECONDS:-120}
+      - DEMO_FAULTS=${DEMO_FAULTS:-0}
+      - REPLICATE_TIMEOUT_SECONDS=1.0
+    ports:
+      - "8102:8000"
+    volumes:
+      - ./data/shard0-n2:/data
+
+  shard1-n1:
+    build: .
+    container_name: shard1-n1
+    command: uvicorn shard_node.app:app --host 0.0.0.0 --port 8000 --workers 1
+    environment:
+      - NODE_ID=shard1-n1
+      - SHARD_ID=1
+      - DB_PATH=/data/node.db
+      - SEED_PATH=/app/seed/events.json
+      - HOLD_TTL_SECONDS=${HOLD_TTL_SECONDS:-120}
+      - DEMO_FAULTS=${DEMO_FAULTS:-0}
+      - REPLICATE_TIMEOUT_SECONDS=1.0
+    ports:
+      - "8111:8000"
+    volumes:
+      - ./data/shard1-n1:/data
+
+  shard1-n2:
+    build: .
+    container_name: shard1-n2
+    command: uvicorn shard_node.app:app --host 0.0.0.0 --port 8000 --workers 1
+    environment:
+      - NODE_ID=shard1-n2
+      - SHARD_ID=1
+      - DB_PATH=/data/node.db
+      - SEED_PATH=/app/seed/events.json
+      - HOLD_TTL_SECONDS=${HOLD_TTL_SECONDS:-120}
+      - DEMO_FAULTS=${DEMO_FAULTS:-0}
+      - REPLICATE_TIMEOUT_SECONDS=1.0
+    ports:
+      - "8112:8000"
+    volumes:
+      - ./data/shard1-n2:/data
+
+  api-gateway:
+    build: .
+    container_name: api-gateway
+    command: uvicorn api_gateway.app:app --host 0.0.0.0 --port 8000 --workers 1
+    environment:
+      - SEED_PATH=/app/seed/events.json
+      - DEMO_FAULTS=${DEMO_FAULTS:-0}
+      - SHARD0_NODES=http://shard0-n1:8000,http://shard0-n2:8000
+      - SHARD1_NODES=http://shard1-n1:8000,http://shard1-n2:8000
+      - GATEWAY_TIMEOUT_SECONDS=3.0
+      - HEALTH_POLL_INTERVAL_SECONDS=1.0
+      - FAILOVER_ERROR_THRESHOLD=3
+    ports:
+      - "8000:8000"
+    depends_on:
+      - shard0-n1
+      - shard0-n2
+      - shard1-n1
+      - shard1-n2
